@@ -39,13 +39,13 @@
 		"check": "tsc --noEmit && wrangler deploy --dry-run"
 	},
 	"dependencies": {
-		"jose": "^6.2.18"
+		"jose": "^6.2.19"
 	},
 	"devDependencies": {
-		"oxfmt": "^0.80.0",
-		"oxlint": "^1.95.0",
+		"oxfmt": "^0.81.0",
+		"oxlint": "^1.96.0",
 		"typescript": "^7.0.2",
-		"wrangler": "^4.168.0"
+		"wrangler": "^4.170.0"
 	},
 	"engines": {
 		"node": ">=22.18.0"
