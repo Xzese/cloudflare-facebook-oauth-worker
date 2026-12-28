@@ -15,6 +15,8 @@ jobs:
         steps:
             - name: Checkout
               uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
 
             - name: Setup Node.js
               uses: actions/setup-node@v7
@@ -42,3 +44,76 @@ jobs:
 
             - name: Public config check
               run: npm run public-config:check
+
+            - name: Check repair safeguards
+              run: python3 -B -m unittest discover -s .github/scripts
+
+            - name: Wrangler dry run
+              run: npm run check
+
+    propose:
+        name: Suggest dependency repair
+        needs: ci
+        if: >-
+            failure() && !cancelled() && github.event_name == 'pull_request' &&
+            github.run_attempt == 1 && !github.event.repository.private &&
+            github.event.pull_request.user.login == 'dependabot[bot]' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            startsWith(github.head_ref, 'dependabot/npm_and_yarn/') &&
+            github.base_ref == 'main' && !github.event.pull_request.draft &&
+            needs.ci.result == 'failure'
+        runs-on: ubuntu-latest
+        timeout-minutes: 18
+        permissions:
+            actions: read
+            contents: read
+        outputs:
+            first: ${{ steps.generate.outputs.patch1 }}
+            second: ${{ steps.generate.outputs.patch2 }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+                  fetch-depth: 2
+            - name: Check dependency-only changes
+              id: scope
+              env:
+                  BASE: ${{ github.event.pull_request.base.sha }}
+              run: |
+                  files=$(git diff --name-only "$BASE" HEAD)
+                  if echo "$files" | grep -qvE '^package(-lock)?\.json$'; then
+                    exit 0
+                  fi
+                  echo 'allowed=true' >> "$GITHUB_OUTPUT"
+            - id: inspect
+              if: steps.scope.outputs.allowed == 'true'
+              run: python3 -B .github/scripts/dependency_repair.py inspect
+              env:
+                  GH_TOKEN: ${{ github.token }}
+            - name: Fetch and verify CPU inference tools
+              if: steps.inspect.outputs.eligible == 'true'
+              working-directory: ${{ runner.temp }}
+              run: |
+                  mkdir llama
+                  curl -fsSL --retry 2 https://github.com/ggml-org/llama.cpp/releases/download/b13735/llama-b13735-bin-ubuntu-x64.tar.gz -o llama.tar.gz
+                  echo '225f8bc8050b5a897390e2d686dff5c61603c1f830351d2c2563855ad09f9dd5  llama.tar.gz' | sha256sum -c
+                  tar -xzf llama.tar.gz -C llama --strip-components=1
+                  curl -fsSL --retry 2 https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/f74adce6aa16316c625447af059dbebe4983757c/qwen2.5-coder-3b-instruct-q4_k_m.gguf -o llama/model.gguf
+                  echo '724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7  llama/model.gguf' | sha256sum -c
+            - id: generate
+              if: steps.inspect.outputs.eligible == 'true'
+              run: python3 -B .github/scripts/dependency_repair.py generate
+
+    check-first:
+        needs: propose
+        if: "!cancelled() && needs.propose.result == 'success' && needs.propose.outputs.first != ''"
+        uses: ./.github/workflows/check-repair.yml
+        with:
+            patch: ${{ needs.propose.outputs.first }}
+
+    check-second:
+        needs: [propose, check-first]
+        if: "!cancelled() && needs.check-first.result == 'failure' && needs.propose.outputs.second != ''"
+        uses: ./.github/workflows/check-repair.yml
+        with:
+            patch: ${{ needs.propose.outputs.second }}

@@ -44,7 +44,7 @@ runtime variables configured in the Cloudflare dashboard.
 
 ## Prerequisites
 
-- Node.js 22.18.0 or later. Use the latest LTS release for development. GitHub Actions follows the latest LTS release. Cloudflare Workers Builds uses its default Node.js version.
+- Node.js 22.19.0 or later. Use the latest LTS release for development. GitHub Actions follows the latest LTS release. Cloudflare Workers Builds uses its default Node.js version.
 - Cloudflare account with Workers + KV
 - Cloudflare Access for the worker routes
 - A Facebook app configured for OAuth
@@ -257,6 +257,21 @@ replacing them.
   `ci` (GitHub Actions) and `Workers Builds: cloudflare-facebook` (Cloudflare) checks.
   The metadata-only workflow never checks out PR code; GitHub enforces these
   repository settings before merging.
+
+### Dependency repairs
+
+Workers Builds follows Cloudflare's default Node release. Avoid a fixed `.node-version`
+or `NODE_VERSION` override so a Wrangler update can pick up newer runtimes.
+The Node engine in `package.json` declares the minimum supported version.
+
+On public, same-repository Dependabot npm PRs that only change the package manifests,
+failed tool configuration checks can trigger up to two local Qwen2.5-Coder proposals.
+The standard GitHub runner uses checksum-verified llama.cpp and model weights without
+an API key. Edits are limited to TypeScript module, target and library settings or
+formatter style. Each candidate runs in a fresh read-only job. A passing patch is
+available under the CI run's artifacts for seven days. Review it against the tested
+revision before applying it on a separate branch. The repair job cannot push or merge.
+Cloudflare-only failures still need investigation in Workers Builds.
 
 ## Warnings
 
