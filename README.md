@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/Xzese/cloudflare-facebook-oauth-worker/stargazers"><img src="https://img.shields.io/github/stars/Xzese/cloudflare-facebook-oauth-worker?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/Xzese/cloudflare-facebook-oauth-worker/commits/main"><img src="https://img.shields.io/github/last-commit/Xzese/cloudflare-facebook-oauth-worker?style=flat-square" alt="Last commit"></a>
-  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/Node.js-22.18.0-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js"></a>
+  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/Node.js-LTS-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js"></a>
   <a href="https://workers.cloudflare.com"><img src="https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square&logo=cloudflare&logoColor=white" alt="Cloudflare Workers"></a>
 </p>
 
@@ -44,7 +44,7 @@ runtime variables configured in the Cloudflare dashboard.
 
 ## Prerequisites
 
-- Node.js 22.18.0
+- Node.js 22.18.0 or later. Use the latest LTS release for development. GitHub Actions follows the latest LTS release. Cloudflare Workers Builds uses its default Node.js version.
 - Cloudflare account with Workers + KV
 - Cloudflare Access for the worker routes
 - A Facebook app configured for OAuth
